@@ -2121,14 +2121,15 @@ function stop(){B.classList.remove('on');if(LIVE&&!ended)dropLive();$('key-hide'
 function finish(text){if(ended)return;ended=true;stop();const ok=commit(text);show(`<small>${VI()?'Đã nghe':'Heard'}</small>${text}`);setTimeout(()=>{X.hidden=true;try{padHideTab()}catch(e){}},ok?1100:2200)}
 function typed(){show(`<small>${VI()?'Máy không hỗ trợ nhận giọng nói ở đây – gõ thử câu nói, kết thúc bằng “bằng”':'Speech not available here – type a phrase ending with “equals”'}</small><input id="micT" placeholder="${VI()?'một trăm hai mươi cộng năm mươi bằng':'twelve plus five equals'}">`);
   const i=document.getElementById('micT');i.focus();i.onkeydown=e=>{if(e.key==='Enter'){ended=false;finish(i.value+(parse(i.value).done?'':' '))}};i.oninput=()=>{if(parse(i.value).done){ended=false;finish(i.value)}}}
-B.onclick=()=>{if(REC){stop();X.hidden=true;return}
+let T0=0;B.onclick=()=>{if(Date.now()-T0<800)return;T0=Date.now();if(REC){ended=true;stop();X.hidden=true;try{padHideTab()}catch(e){}return}
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){typed();return}
   try{REC=new SR()}catch(e){typed();return}
-  REC.lang=BCP[LG()]||'vi-VN';REC.interimResults=true;REC.continuous=true;REC.maxAlternatives=1;fin='';ended=false;
+  REC.lang=BCP[LG()]||'vi-VN';REC.interimResults=true;REC.continuous=false; // Android Chrome: single session, restarted on end until 'bằng'
+  REC.maxAlternatives=1;fin='';ended=false;
   REC.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+' ';else it+=r[0].transcript}
     const all=(fin+it).trim();const r=parse(all);listenBox(all);if(r.done)finish(all);else live(all)}; // ends the moment "bằng" is heard (even before the phrase is final)
-  REC.onspeechstart=()=>{LV=1};REC.onerror=e=>{const t=e.error;stop();if(t==='not-allowed'||t==='service-not-allowed'||t==='audio-capture')typed();else if(!ended){show(`<small>${VI()?'Lỗi':'Error'}</small>${t}`);setTimeout(()=>X.hidden=true,1500)}};
-  REC.onend=()=>{if(REC&&!ended){const all=fin.trim();if(all&&parse(all).toks.length){finish(all)}else{stop();X.hidden=true}}};
+  REC.onspeechstart=()=>{LV=1};REC.onerror=e=>{const t=e.error;if(t==='aborted'||t==='no-speech')return;stop();if(t==='not-allowed'||t==='service-not-allowed'||t==='audio-capture')typed();else if(t==='aborted'||t==='no-speech'){/* restarted by onend or closed by user */}else if(!ended){show(`<small>${VI()?'Lỗi':'Error'}</small>${t}`);setTimeout(()=>X.hidden=true,1500)}};
+  REC.onend=()=>{if(REC&&!ended){if(Date.now()-T0<25000){try{REC.start();return}catch(e){}}const all=fin.trim();if(all&&parse(all).toks.length){finish(all)}else{stop();X.hidden=true}}}; // keep listening (up to 25 s) until 'bằng'
   try{REC.start();B.classList.add('on');$('key-hide')&&$('key-hide').classList.add('listen');listenBox('')}catch(e){stop();typed()}};
 document.getElementById('side').insertBefore(X,pad);window.__vparse=parse;window.__vstart=()=>B.onclick();window.__vsim=t=>{ended=false;$('key-hide').classList.add('listen');listenBox(t);const r=parse(t);if(r.done)finish(t);else live(t)};window.__vbuild=build;
 place();
