@@ -1,0 +1,19 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thử nhận giọng nói</title>
+<style>body{font:17px system-ui;margin:18px;background:#111;color:#eee}button{font:600 18px system-ui;padding:14px 18px;border-radius:12px;border:0;background:#22a55a;color:#fff;margin:6px 6px 6px 0}
+#log{font:13px monospace;white-space:pre-wrap;background:#000;padding:10px;border-radius:8px;margin-top:12px;min-height:120px}#txt{font-size:22px;margin-top:12px;min-height:30px}</style></head><body>
+<h3>Thử nhận giọng nói (trang kiểm tra)</h3>
+<button id="a">1. Thử vi-VN</button><button id="b">2. Thử en-US</button><button id="c">3. Kiểm tra micro</button>
+<div id="txt"></div><div id="log"></div>
+<script>
+const L=document.getElementById('log'),T=document.getElementById('txt');
+function log(x){L.textContent+=new Date().toLocaleTimeString()+'  '+x+'\n'}
+log('UA: '+navigator.userAgent);log('SpeechRecognition: '+!!(window.SpeechRecognition||window.webkitSpeechRecognition));
+function go(lang){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){log('KHÔNG có SpeechRecognition');return}
+ const r=new SR();r.lang=lang;r.interimResults=true;r.continuous=false;
+ ['start','audiostart','soundstart','speechstart','speechend','soundend','audioend','end','nomatch'].forEach(e=>r.addEventListener(e,()=>log(e)));
+ r.onerror=e=>log('ERROR: '+e.error+' '+(e.message||''));r.onresult=e=>{let s='';for(const x of e.results)s+=x[0].transcript;T.textContent=s;log('result: '+s)};
+ try{r.start();log('start() gọi với '+lang)}catch(e){log('start() lỗi: '+e.message)}}
+document.getElementById('a').onclick=()=>go('vi-VN');document.getElementById('b').onclick=()=>go('en-US');
+document.getElementById('c').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true});log('Micro OK: '+s.getAudioTracks()[0].label);s.getTracks().forEach(t=>t.stop())}catch(e){log('Micro lỗi: '+e.name+' '+e.message)}};
+</script></body></html>
