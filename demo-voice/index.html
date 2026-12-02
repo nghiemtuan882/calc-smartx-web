@@ -2084,7 +2084,7 @@ function parse(text){
   for(let i=0;i<w.length;i++){const x=w[i];
     if(ENDW.has(x)){done=true;break}
     if(/^\d[\d.,]*$/.test(x)){let s=x;if(VI()){s=s.replace(/\.(?=\d{3}\b)/g,'').replace(',','.')}else{s=s.replace(/,(?=\d{3}\b)/g,'')}
-      const v=parseFloat(s);if(dec!=null&&has){dec+=x.replace(/\D/g,'')}else{cur=has&&prevDig&&seq&&Number.isInteger(v)?+(String(cur)+s):has&&!seq?cur+v:v;has=true;cs=true}prevDig=true;continue}
+      const v=parseFloat(s);if(dec!=null&&has){dec+=x.replace(/\D/g,'')}else{cur=has&&prevDig&&seq&&Number.isInteger(cur)?+(String(cur)+s):has&&!seq?cur+v:v;has=true;cs=true}prevDig=true;continue}
     if(x in DIG){const d=DIG[x];if(dec!=null){dec+=String(d)}else{cur=prevDig&&seq&&d<10?+(String(cur)+d):cur+d;cs=true}has=true;prevDig=d<10;continue}
     prevDig=false;
     if(x==='mười'){seq=false;grp+=10;cur=0;has=true;continue}
@@ -2126,7 +2126,7 @@ let AB=0,HEARD=false,T0=0;B.onclick=()=>{if(Date.now()-T0<800)return;T0=Date.now
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){typed();return}
   try{REC=new SR()}catch(e){typed();return}
   REC.lang=BCP[LG()]||'vi-VN';REC.interimResults=true;REC.continuous=false; // Android Chrome: single session, restarted on end until 'bằng'
-  REC.maxAlternatives=1;fin='';ended=false;AB=0;HEARD=false;DBG=['v3 '+REC.lang];
+  REC.maxAlternatives=1;fin='';ended=false;AB=0;HEARD=false;DBG=['v4 '+REC.lang];
   ['start','audiostart','soundstart','speechstart','speechend','audioend','nomatch'].forEach(ev=>REC.addEventListener(ev,()=>dbg(ev)));
   REC.onresult=e=>{dbg('result');let it='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+' ';else it+=r[0].transcript}
     const all=(fin+it).trim();const r=parse(all);listenBox(all);if(r.done)finish(all);else live(all)}; // ends the moment "bằng" is heard (even before the phrase is final)
