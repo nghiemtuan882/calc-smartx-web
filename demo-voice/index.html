@@ -2079,18 +2079,18 @@ const SKIP=new Set(['với','cho','by','multiplied','and','là','thì','linh','l
 const ENDW=new Set(['bằng','equals','equal','=','is']);
 function parse(text){
   let w=text.toLowerCase().replace(/([+\-−×*÷/=:])/g,' $1 ').replace(/phần\s+trăm/g,' % ').replace(/percent/g,' % ').split(/\s+/).filter(Boolean);
-  const out=[];let tot=0,grp=0,cur=0,cs=false,has=false,dec=null,prevDig=false,done=false;
-  const flush=()=>{cs=false;if(!has)return;let v=tot+grp+cur;if(dec!=null)v=+(String(Math.floor(v))+'.'+dec);out.push({n:v});tot=grp=cur=0;has=false;dec=null;prevDig=false};
+  const out=[];let tot=0,grp=0,cur=0,cs=false,seq=true,has=false,dec=null,prevDig=false,done=false;
+  const flush=()=>{cs=false;seq=true;if(!has)return;let v=tot+grp+cur;if(dec!=null)v=+(String(Math.floor(v))+'.'+dec);out.push({n:v});tot=grp=cur=0;has=false;dec=null;prevDig=false};
   for(let i=0;i<w.length;i++){const x=w[i];
     if(ENDW.has(x)){done=true;break}
     if(/^\d[\d.,]*$/.test(x)){let s=x;if(VI()){s=s.replace(/\.(?=\d{3}\b)/g,'').replace(',','.')}else{s=s.replace(/,(?=\d{3}\b)/g,'')}
-      const v=parseFloat(s);if(dec!=null&&has){dec+=x.replace(/\D/g,'')}else{cur=has&&prevDig?cur*10+v:cur+v;has=true;cs=true}prevDig=true;continue}
-    if(x in DIG){const d=DIG[x];if(dec!=null){dec+=String(d)}else{cur=prevDig&&d<10&&cur<10&&cur>0?cur*10+d:cur+d;cs=true}has=true;prevDig=d<10;continue}
+      const v=parseFloat(s);if(dec!=null&&has){dec+=x.replace(/\D/g,'')}else{cur=has&&prevDig&&seq&&Number.isInteger(v)?+(String(cur)+s):has&&!seq?cur+v:v;has=true;cs=true}prevDig=true;continue}
+    if(x in DIG){const d=DIG[x];if(dec!=null){dec+=String(d)}else{cur=prevDig&&seq&&d<10?+(String(cur)+d):cur+d;cs=true}has=true;prevDig=d<10;continue}
     prevDig=false;
-    if(x==='mười'){grp+=10;cur=0;has=true;continue}
-    if(x==='mươi'){grp+=(cs?cur:1)*10;cur=0;cs=false;has=true;continue}
-    if(x==='trăm'||x==='hundred'){grp+=(cs?cur:1)*100;cur=0;cs=false;has=true;continue}
-    if(x in MUL){tot+=(grp||cs?grp+cur:1)*MUL[x];grp=cur=0;cs=false;has=true;continue}
+    if(x==='mười'){seq=false;grp+=10;cur=0;has=true;continue}
+    if(x==='mươi'){seq=false;grp+=(cs?cur:1)*10;cur=0;cs=false;has=true;continue}
+    if(x==='trăm'||x==='hundred'){seq=false;grp+=(cs?cur:1)*100;cur=0;cs=false;has=true;continue}
+    if(x in MUL){seq=false;tot+=(grp||cs?grp+cur:1)*MUL[x];grp=cur=0;cs=false;has=true;continue}
     if(x==='phẩy'||x==='point'||x==='chấm'){if(has&&dec==null){const v=tot+grp+cur;tot=v;grp=cur=0;dec=''}continue}
     if(x==='%'){flush();out.push({p:1});continue}
     if(x in OPW){flush();out.push({o:OPW[x]});continue}
